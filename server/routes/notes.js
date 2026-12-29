@@ -1,0 +1,5 @@
+import {Router} from "express"; import {Note} from "../models.js"; import {protect} from "../middleware.js";
+const r=Router();
+r.get("/",async(req,res,next)=>{try{const s=req.query.search||"";res.json(await Note.find(s?{$or:[{title:new RegExp(s,"i")},{subject:new RegExp(s,"i")},{content:new RegExp(s,"i")}]}:{}).populate("author","name").sort({createdAt:-1}));}catch(e){next(e);}});
+r.post("/",protect,async(req,res,next)=>{try{const{title,subject,content}=req.body;if(!title||!subject||!content)return res.status(400).json({message:"Complete all fields"});res.status(201).json(await Note.create({title,subject,content,author:req.user.id}));}catch(e){next(e);}});
+r.delete("/:id",protect,async(req,res,next)=>{try{const n=await Note.findOneAndDelete({_id:req.params.id,author:req.user.id});if(!n)return res.status(404).json({message:"Note not found or not yours"});res.json({message:"Note deleted"});}catch(e){next(e);}});export default r;
